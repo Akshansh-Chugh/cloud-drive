@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cloud Drive</title>
+  <style>
+    /* Modern Color Palette & Variables */
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg-color: #f3f4f6;
+      --card-bg: #ffffff;
+      --text-main: #1f2937;
+      --border-color: #e5e7eb;
+    }
+
+    /* Global Reset & Body Styling */
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      padding: 3rem 1rem;
+      margin: 0;
+    }
+
+    /* Main Application Card */
+    .app-container {
+      background: var(--card-bg);
+      width: 100%;
+      max-width: 650px;
+      padding: 2rem;
+      border-radius: 12px;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    }
+
+    h2 {
+      margin-top: 0;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Layout Helpers */
+    .flex-group {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .divider {
+      height: 1px;
+      background-color: var(--border-color);
+      margin: 1.5rem 0;
+    }
+
+    /* Form Elements */
+    input {
+      padding: 0.6rem 1rem;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+      flex: 1;
+      min-width: 140px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    input[type="file"] {
+      padding: 0.5rem;
+      background: #f9fafb;
+      cursor: pointer;
+    }
+
+    button {
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      padding: 0.6rem 1.2rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    button:hover {
+      background-color: var(--primary-hover);
+    }
+
+    /* File List Styling */
+    #list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    #list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem;
+      border: 1px solid var(--border-color);
+      margin-bottom: 0.5rem;
+      border-radius: 8px;
+      background: #f9fafb;
+      font-size: 0.9rem;
+      word-break: break-all;
+    }
+
+    #list a {
+      background: #e0e7ff;
+      color: var(--primary);
+      text-decoration: none;
+      padding: 0.4rem 0.8rem;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      margin-left: 1rem;
+      white-space: nowrap;
+      transition: background-color 0.2s;
+    }
+
+    #list a:hover {
+      background: #c7d2fe;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <h2>Cloud Drive By Akshansh chugh (102315119)</h2>
+
+    <div class="flex-group">
+      <input id="email" type="email" placeholder="Email address">
+      <input id="pass" type="password" placeholder="Password">
+      <button onclick="register()">Register</button>
+      <button onclick="login()">Login</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="flex-group">
+      <input type="file" id="file">
+      <button onclick="upload()">Upload File</button>
+    </div>
+
+    <ul id="list"></ul>
+  </div>
+
+  <script>
+    let token="";
+
+    async function register(){
+      await fetch("./auth/register",{
+        method:"POST",
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({email:email.value,password:pass.value})
+      });
+      alert("registered");
+    }
+
+    async function login(){
+      let r=await fetch("./auth/login",{
+        method:"POST",
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({email:email.value,password:pass.value})
+      });
+      token=(await r.json()).token;
+      alert("logged in");
+      loadFiles();
+    }
+
+    async function upload(){
+      let fd=new FormData();
+      fd.append("file",file.files[0]);
+
+      await fetch("./api/upload",{
+        method:"POST",
+        headers:{Authorization:token},
+        body:fd
+      });
+      loadFiles();
+    }
+
+    async function loadFiles(){
+      let r=await fetch("./api/files",{headers:{Authorization:token}});
+      let data=await r.json();
+
+      list.innerHTML="";
+      data.forEach(f=>{
+        list.innerHTML+=`<li>
+          <span> ${f.Key}</span>
+          <button onclick="downloadFile('${f.Key}')">Download</button>
+        </li>`;
+      });
+    }
+
+    async function downloadFile(key){
+ const res = await fetch("./api/download/"+key,{
+  headers:{ Authorization: token }
+ });
+
+ const blob = await res.blob();
+ const url = window.URL.createObjectURL(blob);
+
+ const a = document.createElement("a");
+ a.href = url;
+ a.download = key;
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
+}
+  </script>
+
+</body>
+</html>
